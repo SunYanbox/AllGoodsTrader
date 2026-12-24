@@ -248,7 +248,7 @@ public class TraderFactory(
                             Template = ammoTpl,
                             ParentId = parentId,
                             SlotId = "cartridges",
-                            Location = 0,
+                            Location = new ItemLocationOrIndex(0),
                             Upd = new Upd
                             {
                                 StackObjectsCount = stackSlot.MaxCount

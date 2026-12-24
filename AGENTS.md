@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-**AllGoodsTrader** 是一个为《逃离塔科夫》SPT (Single Player Tarkov) 服务器开发的模组（Mod），版本 `0.5.0`，支持 SPT `4.0.8`。
+**AllGoodsTrader** 是一个为《逃离塔科夫》SPT (Single Player Tarkov) 服务器开发的模组（Mod），支持 SPT `4.0.8`、`4.1.6`、`5.0.0`。
 
 该模组添加了一个完整的商品商人系统，包含四种类型的商人：
 
@@ -25,9 +25,8 @@
 
 ## 技术栈
 
-- **语言**: C# (.NET 9.0)
-- **框架**: SPTarkov Server Core `4.0.8`
-- **依赖注入**: SPTarkov.DI
+- **语言**: C# (.NET 10.0)
+- **框架**: SPTushonka
 - **构建工具**: MSBuild (自定义 Target 实现自动化部署)
 
 ## 项目结构
@@ -63,17 +62,7 @@ AllGoodsTrader/
 ```bash
 # Release 构建
 dotnet build -c Release
-
-# 构建并自动打包为 7z（需要在 .csproj.user 中配置 SPTPath）
-dotnet build -c Release
 ```
-
-### 部署
-
-项目配置了自动化部署：
-
-1. **构建后自动拷贝**: 设置 `SPTPath` 环境变量或在 `.csproj.user` 中配置，构建后会自动将 DLL 和 data 文件夹复制到 SPT 模组目录
-2. **自动打包**: 构建后会使用 7-Zip 将 SPT 文件夹压缩为 `AllGoodsTrader-{Version}.7z`
 
 ### 配置文件
 

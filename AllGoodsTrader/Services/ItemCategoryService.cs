@@ -59,19 +59,12 @@ public sealed class ItemCategoryService(
     /// </summary>
     public List<TemplateItem> GetItemTemplate(List<MongoId> categoryIds)
     {
-        var templateItems = templateTable.Items;
-        List<TemplateItem> result = [];
-        foreach (MongoId itemTpl in
-                 from baseClass in categoryIds
-                 from itemTpl in itemHelper.GetItemTplsOfBaseType(baseClass.ToString())
-                 where itemHelper.IsValidItem(itemTpl)
-                 select itemTpl)
-        {
-            if (templateItems.TryGetValue(itemTpl, out TemplateItem? templateItem))
-            {
-                result.Add(templateItem);
-            }
-        }
-        return result;
+        // SPT 5.0 重排了物品分类；按完整父级链匹配，避免只查直接 Parent 漏掉改挂到新分类的物品
+        return templateTable.Items.Values
+            .Where(item =>
+                itemHelper.IsOfBaseclasses(item.Id, categoryIds)
+                && itemHelper.IsValidItem(item)
+            )
+            .ToList();
     }
 }
