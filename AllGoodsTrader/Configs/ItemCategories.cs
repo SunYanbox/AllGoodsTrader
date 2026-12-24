@@ -109,13 +109,13 @@ public static class ItemCategories
     ];
 
     // 杂物与其他
+    // 不要加入 BaseClasses.ITEM 或 COMPOUND_ITEM：它们是绝大多数物品的祖先，会在 SPT 5.0.x 让杂物商匹配到几乎全部物品（包括枪械配件）。
     public static readonly List<MongoId> Miscellaneous =
     [
         BaseClasses.BARTER_ITEM, // 交易物品
         BaseClasses.BATTERY, // 电池
         BaseClasses.BUILDING_MATERIAL, // 建筑材料
         BaseClasses.CHARGE, // 充电器
-        BaseClasses.COMPOUND_ITEM, // 复合物品
         BaseClasses.CULTIST_AMULET, // 邪教护身符
         BaseClasses.ELECTRONICS, // 电子设备
         BaseClasses.FUEL, // 燃料
@@ -123,7 +123,6 @@ public static class ItemCategories
         BaseClasses.HOUSEHOLD_GOODS, // 家居用品
         BaseClasses.INFO, // 信息物品
         BaseClasses.INVENTORY, // 库存物品
-        BaseClasses.ITEM, // 物品
         BaseClasses.JEWELRY, // 珠宝
         BaseClasses.KEY, // 钥匙
         BaseClasses.KEY_MECHANICAL, // 机械钥匙
