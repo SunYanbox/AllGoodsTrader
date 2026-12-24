@@ -140,7 +140,9 @@ public class TraderFactory(
                 continue;
             }
 
-            if (itemHelper.ItemHasSlots(templateItem.Id))
+            // 原版商人的配件都是独立散件；配件若预装必填子件，会改变占格并触发客户端 RevalidateSpaceBuffer。
+            bool isWeaponMod = itemHelper.IsOfBaseclass(templateItem.Id, BaseClasses.MOD);
+            if (!isWeaponMod && itemHelper.ItemHasSlots(templateItem.Id))
             {
                 itemHelper.AddChildSlotItems(complexItems, templateItem, requiredOnly: true);
                 double price = 0;
@@ -248,7 +250,7 @@ public class TraderFactory(
                             Template = ammoTpl,
                             ParentId = parentId,
                             SlotId = "cartridges",
-                            Location = 0,
+                            Location = new ItemLocationOrIndex(0),
                             Upd = new Upd
                             {
                                 StackObjectsCount = stackSlot.MaxCount
