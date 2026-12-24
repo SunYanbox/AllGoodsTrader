@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           # 依据 AllGoodsTrader.csproj 的 TargetFramework 调整（当前为 net10.0）
           dotnet-version: '10.0.x'
@@ -25,7 +25,7 @@ jobs:
       # 缓存 NuGet 全局包目录，命中后无需重新下载 SPTushonka.* 等依赖。
       # key 以 csproj / slnx 内容的哈希为准，依赖变化时自动失效。
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.slnx', '**/*.sln') }}
