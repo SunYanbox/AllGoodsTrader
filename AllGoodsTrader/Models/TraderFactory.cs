@@ -195,6 +195,7 @@ public class TraderFactory(
                 }
 
                 successCommonItems++;
+                AllowSoldAmmoInRaid(templateItem.Id);
                 assortCreator
                     .CreateSingleAssortItem(templateItem.Id)
                     .AddUnlimitedStackCount()
@@ -303,6 +304,35 @@ public class TraderFactory(
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// SPT 5.0 为部分弹药设置了藏身处携带上限（例如酸绿信号弹为 0），
+    /// 但本模组的商人仍会出售这些弹药。将此类弹药的藏身处上限恢复到战局上限，
+    /// 避免购买后无法装填或带入战局；仅在配置开启时生效，默认保留游戏原版限制。
+    /// </summary>
+    private void AllowSoldAmmoInRaid(MongoId itemTemplateId)
+    {
+        if (!modConfigService.Config.AllowRestrictedAmmoInRaid)
+        {
+            return;
+        }
+
+        if (!itemHelper.IsOfBaseclass(itemTemplateId, BaseClasses.AMMO))
+        {
+            return;
+        }
+
+        RestrictionsInRaid? restriction = globalTable.Configuration.RestrictionsInRaid
+            .FirstOrDefault(x => x.TemplateId == itemTemplateId);
+        if (restriction is null || restriction.MaxInLobby > 0 || restriction.MaxInRaid <= 0)
+        {
+            return;
+        }
+
+        double previousMaxInLobby = restriction.MaxInLobby;
+        restriction.MaxInLobby = restriction.MaxInRaid;
+        logger.Debug($"[AllGoodsTrader] 已将 {itemTemplateId} 的藏身处携带上限从 {previousMaxInLobby} 调整为 {restriction.MaxInLobby}，使其可带入战局");
     }
 
     /// <summary>
