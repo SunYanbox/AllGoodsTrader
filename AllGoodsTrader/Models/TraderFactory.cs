@@ -29,8 +29,11 @@ public class TraderFactory(
     ImageRouter imageRouter,
     TraderConfig traderConfig,
     RagfairConfig ragfairConfig,
+    InsuranceConfig insuranceConfig,
     TemplateTable templateTable,
     LocaleTable localeTable,
+    GlobalTable globalTable,
+    TradersTable tradersTable,
     ISptLogger<TraderFactory> logger,
     ModConfigService modConfigService,
     ItemCategoryService itemCategoryService,
@@ -56,6 +59,21 @@ public class TraderFactory(
         ItemTpl.SECURE_TOURNAMENT_SECURED_CONTAINER,
         ItemTpl.SECURE_WAIST_POUCH
     ];
+
+    /// <summary>
+    /// SPT 保险流程使用的对话键及其内置本地化消息键。
+    /// 与 SPT 原版商人一样，战斗后流程会直接按这些键读取消息模板。
+    /// </summary>
+    private static readonly Dictionary<string, string[]> InsuranceDialogueTemplates = new()
+    {
+        ["insuranceStart"] = ["5914452286f77449d8414ec3 0"],
+        ["insuranceFound"] = ["58fe0e3a86f774725a56b846 0"],
+        ["insuranceFailed"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceFailedLabs"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceFailedLabyrinth"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceExpired"] = ["5900a72a86f7742d9d0593c3 0"],
+        ["insuranceComplete"] = ["59008bd986f7745c295b5fae 0"]
+    };
 
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
@@ -95,6 +113,9 @@ public class TraderFactory(
         // 2: The barter scheme, cost of the item (money or barter)
         // 3: The Loyalty level, what rep level is required to buy the item from trader
         addCustomTraderHelper.AddTraderWithEmptyAssortToDb(traderBase);
+
+        // 自定义商人初始时 Dialogue 为空，而保险流程会直接索引这些键
+        AddInsuranceDialogues(traderBase);
 
         // Add localization text for our trader to the database so it shows to people playing in different languages
         AddTraderToLocales(traderData);
@@ -174,6 +195,7 @@ public class TraderFactory(
                 }
 
                 successCommonItems++;
+                AllowSoldAmmoInRaid(templateItem.Id);
                 assortCreator
                     .CreateSingleAssortItem(templateItem.Id)
                     .AddUnlimitedStackCount()
@@ -282,6 +304,62 @@ public class TraderFactory(
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// SPT 5.0 为部分弹药设置了藏身处携带上限（例如酸绿信号弹为 0），
+    /// 但本模组的商人仍会出售这些弹药。将此类弹药的藏身处上限恢复到战局上限，
+    /// 避免购买后无法装填或带入战局；仅在配置开启时生效，默认保留游戏原版限制。
+    /// </summary>
+    private void AllowSoldAmmoInRaid(MongoId itemTemplateId)
+    {
+        if (!modConfigService.Config.AllowRestrictedAmmoInRaid)
+        {
+            return;
+        }
+
+        if (!itemHelper.IsOfBaseclass(itemTemplateId, BaseClasses.AMMO))
+        {
+            return;
+        }
+
+        RestrictionsInRaid? restriction = globalTable.Configuration.RestrictionsInRaid
+            .FirstOrDefault(x => x.TemplateId == itemTemplateId);
+        if (restriction is null || restriction.MaxInLobby > 0 || restriction.MaxInRaid <= 0)
+        {
+            return;
+        }
+
+        double previousMaxInLobby = restriction.MaxInLobby;
+        restriction.MaxInLobby = restriction.MaxInRaid;
+        logger.Debug($"[AllGoodsTrader] 已将 {itemTemplateId} 的藏身处携带上限从 {previousMaxInLobby} 调整为 {restriction.MaxInLobby}，使其可带入战局");
+    }
+
+    /// <summary>
+    /// 为启用保险服务的商人补齐原版商人具备的保险对话模板。
+    /// </summary>
+    private void AddInsuranceDialogues(TraderBase traderBase)
+    {
+        if (traderBase.Insurance?.Availability != true)
+        {
+            return;
+        }
+
+        Trader? trader = tradersTable.GetTrader(traderBase.Id);
+        if (trader is null)
+        {
+            logger.Error($"[AllGoodsTrader] 无法为商人 {traderBase.Id} 添加保险对话模板：未找到商人数据");
+            return;
+        }
+
+        foreach ((string dialogueKey, string[] messageLocaleIds) in InsuranceDialogueTemplates)
+        {
+            trader.Dialogue[dialogueKey] = [.. messageLocaleIds];
+        }
+
+        // SPT 对未登记商人会逐件警告并回退到 75%，这里显式登记相同回退值，避免刷警告
+        insuranceConfig.ReturnChancePercent.TryAdd(traderBase.Id, 75);
+        logger.Info($"[AllGoodsTrader] 已为商人 {traderBase.Id} 添加 {InsuranceDialogueTemplates.Count} 个保险对话模板");
     }
 
     public void AddTraderToLocales(TraderData traderData)

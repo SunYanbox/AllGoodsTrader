@@ -33,4 +33,12 @@ public sealed record ModConfig
 
 
     [JsonIgnore] private string? _priceMode;
+
+    /// <summary>
+    /// 是否允许本模组出售的、原版藏身处携带上限为 0 的弹药带入战局。
+    /// 开启后，仅对这类弹药将 MaxInLobby 恢复为 MaxInRaid；默认关闭以保留游戏原版限制。
+    /// </summary>
+    [JsonPropertyName("allowRestrictedAmmoInRaid")]
+    [UsedImplicitly]
+    public bool AllowRestrictedAmmoInRaid { get; set; } = false;
 }

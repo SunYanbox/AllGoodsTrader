@@ -1,4 +1,5 @@
 {
   "priceModify": 1.2,
-  "priceMode": "auto"
+  "priceMode": "auto",
+  "allowRestrictedAmmoInRaid": false
 }

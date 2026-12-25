@@ -10,7 +10,7 @@
 
         <!-- Set these to match your ModMetaData, this ensures the pathing, zip, and assembly version -->
         <ModAuthor>Suntion</ModAuthor>
-        <Version>3.0.0</Version>
+        <Version>3.0.1</Version>
 
         <!-- The two lines below will set the output path for the binaries -->
         <OutputPath>bin\$(Configuration)\$(ProjectName)\$(AssemblyName)\</OutputPath>
