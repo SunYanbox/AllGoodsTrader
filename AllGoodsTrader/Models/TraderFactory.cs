@@ -29,8 +29,11 @@ public class TraderFactory(
     ImageRouter imageRouter,
     TraderConfig traderConfig,
     RagfairConfig ragfairConfig,
+    InsuranceConfig insuranceConfig,
     TemplateTable templateTable,
     LocaleTable localeTable,
+    GlobalTable globalTable,
+    TradersTable tradersTable,
     ISptLogger<TraderFactory> logger,
     ModConfigService modConfigService,
     ItemCategoryService itemCategoryService,
@@ -56,6 +59,21 @@ public class TraderFactory(
         ItemTpl.SECURE_TOURNAMENT_SECURED_CONTAINER,
         ItemTpl.SECURE_WAIST_POUCH
     ];
+
+    /// <summary>
+    /// SPT 保险流程使用的对话键及其内置本地化消息键。
+    /// 与 SPT 原版商人一样，战斗后流程会直接按这些键读取消息模板。
+    /// </summary>
+    private static readonly Dictionary<string, string[]> InsuranceDialogueTemplates = new()
+    {
+        ["insuranceStart"] = ["5914452286f77449d8414ec3 0"],
+        ["insuranceFound"] = ["58fe0e3a86f774725a56b846 0"],
+        ["insuranceFailed"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceFailedLabs"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceFailedLabyrinth"] = ["595f997086f77476ca48057e 0"],
+        ["insuranceExpired"] = ["5900a72a86f7742d9d0593c3 0"],
+        ["insuranceComplete"] = ["59008bd986f7745c295b5fae 0"]
+    };
 
 
     public Task OnLoadAsync(CancellationToken cancellationToken)
@@ -95,6 +113,9 @@ public class TraderFactory(
         // 2: The barter scheme, cost of the item (money or barter)
         // 3: The Loyalty level, what rep level is required to buy the item from trader
         addCustomTraderHelper.AddTraderWithEmptyAssortToDb(traderBase);
+
+        // 自定义商人初始时 Dialogue 为空，而保险流程会直接索引这些键
+        AddInsuranceDialogues(traderBase);
 
         // Add localization text for our trader to the database so it shows to people playing in different languages
         AddTraderToLocales(traderData);
@@ -282,6 +303,33 @@ public class TraderFactory(
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 为启用保险服务的商人补齐原版商人具备的保险对话模板。
+    /// </summary>
+    private void AddInsuranceDialogues(TraderBase traderBase)
+    {
+        if (traderBase.Insurance?.Availability != true)
+        {
+            return;
+        }
+
+        Trader? trader = tradersTable.GetTrader(traderBase.Id);
+        if (trader is null)
+        {
+            logger.Error($"[AllGoodsTrader] 无法为商人 {traderBase.Id} 添加保险对话模板：未找到商人数据");
+            return;
+        }
+
+        foreach ((string dialogueKey, string[] messageLocaleIds) in InsuranceDialogueTemplates)
+        {
+            trader.Dialogue[dialogueKey] = [.. messageLocaleIds];
+        }
+
+        // SPT 对未登记商人会逐件警告并回退到 75%，这里显式登记相同回退值，避免刷警告
+        insuranceConfig.ReturnChancePercent.TryAdd(traderBase.Id, 75);
+        logger.Info($"[AllGoodsTrader] 已为商人 {traderBase.Id} 添加 {InsuranceDialogueTemplates.Count} 个保险对话模板");
     }
 
     public void AddTraderToLocales(TraderData traderData)
