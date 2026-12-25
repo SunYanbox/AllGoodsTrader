@@ -1,12 +1,34 @@
 # Merchant Data File Overview / 商人数据文件概述
 
-`traders/{merchant_id}.jsonc` (参考 `data.jsonc`)
+`traders/{merchant_id}.json`：需要时复制 `data.jsonc` 作为模板，但需要去掉其中的注释。
 
-## Default Config / 默认配置
+## Mod Config / 模组全局配置
+
+`config.json` 保存所有商人共用的全局配置：
 
 ```jsonc
 {
-  // Is this item enabled? / 是否启用此物品
+  // Price multiplier applied to every computed item price (null is treated as 1.0).
+  // 所有物品计算价格的最终倍率（null 按 1.0 处理）
+  "priceModify": 1.2,
+
+  // Base price source: "Handbook" uses handbook price, "AvgRagfair" uses average flea market price, and any other value (including the default "auto") uses the lower of the two. Values are case-sensitive.
+  // 基础价格来源："Handbook" 使用手册价格，"AvgRagfair" 使用平均跳蚤价格，其他值（包括默认的 "auto"）取两者中的较低价格。区分大小写。
+  "priceMode": "auto",
+
+  // Preserve vanilla carried-in-raid restrictions by default. Set to true to restore MaxInLobby to MaxInRaid for ammunition sold by this mod whose vanilla MaxInLobby is 0, allowing it to be carried into raids (for example, Acid Green flare cartridges in SPT 5.0).
+  // 默认保留游戏原版带入战局限制。设为 true 时，本模组出售的、原版藏身处携带上限（MaxInLobby）为 0 的弹药会把 MaxInLobby 恢复为 MaxInRaid，从而可带入战局（例如 SPT 5.0 的酸绿信号弹）。
+  "allowRestrictedAmmoInRaid": false
+}
+```
+
+修改配置后需要重启服务端才能生效。
+
+## Default Trader Config / 商人默认配置
+
+```jsonc
+{
+  // Is this trader enabled? / 是否启用此商人
   "enabled": true,
   
   // Is repair function enabled? / 是否启用维修功能
